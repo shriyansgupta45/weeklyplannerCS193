@@ -1,2 +1,40 @@
-# weeklyplannerCS193
-A user input based automated weekly planner. 
+# Weekly Study Planner
+
+## Project Goal
+
+Build a Java command-line planner that helps students balance assignments and exam preparation. The program will estimate study time and suggest a weekly schedule based on deadlines and available study hours.
+
+## MVP Scope
+
+- Accept assignments, exams, deadlines, workload details, and daily study availability.
+- Estimate assignment completion time using workload and difficulty.
+- Estimate exam preparation time using the number of topics and the student's confidence.
+- Generate a weekly schedule that prioritizes earlier deadlines and respects daily study limits.
+- Display a partial schedule and flag unscheduled work when there is insufficient time.
+- Save and load tasks and availability using a local text file.
+
+Time estimates will use simple rules rather than machine learning.
+
+## Future Plans
+
+- Improve time estimates by comparing previous estimates with actual completion times.
+- Export planned study sessions to a calendar.
+- Add reminders for upcoming study sessions and deadlines.
+
+## Tech Stack
+
+- Language: Java
+- Interface: Terminal menu
+- User input: Scanner
+- In-memory task storage: ArrayList
+- Date handling: LocalDate
+- Deadline sorting: List.sort and Comparator
+- File handling: Files and Path
+- Persistent storage: Local plain text file
+- Version control: Git and GitHub
+
+The MVP will use Java's standard library without external dependencies. All assignment, exam, and availability information will come from user input; no external APIs are required.
+
+## Project Status
+
+Planning stage. The features above describe the intended implementation.
