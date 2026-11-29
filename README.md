@@ -54,3 +54,17 @@ The starter has been checked with JDK 21. Options 1 through 5 currently display 
 ## Build Plan
 
 See [the six implementation milestones](docs/build-plan.md). Each completed milestone will have its own commit and push.
+
+## Testing
+
+### StudyTask compilation check
+
+Command:
+
+```bash
+javac -d out src/StudyTask.java
+```
+
+Result: Compilation completed without errors.
+
+Behavior tests for the constructor, getters, and toString method are the next step.
