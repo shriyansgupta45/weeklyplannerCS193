@@ -1,7 +1,9 @@
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class WeeklyPlanner {
@@ -14,9 +16,25 @@ public class WeeklyPlanner {
         LocalDate weekStart = LocalDate.now();
         double[] dailyHours = new double[7];
 
-        boolean availabilityEntered = false;
-
         System.out.println("Welcome to the Weekly Study Planner!");
+
+        boolean availabilityEntered;
+
+        try {
+            availabilityEntered = PlannerStorage.load(
+                tasks, dailyHours, weekStart
+            );
+        } catch (IOException exception) {
+            System.out.println(
+                "Could not load saved data: "
+                    + exception.getMessage()
+            );
+
+            System.out.println(
+                "Startup stopped so your saved file is not overwritten."
+            );
+            return;
+        }
 
         try (Scanner scanner = new Scanner(System.in)) {
             boolean running = true;
@@ -37,6 +55,13 @@ public class WeeklyPlanner {
                             tasks,
                             StudyTask.Type.ASSIGNMENT
                         );
+
+                        saveChanges(
+                            tasks,
+                            dailyHours,
+                            weekStart,
+                            availabilityEntered
+                        );
                         break;
 
                     case "2":
@@ -44,6 +69,13 @@ public class WeeklyPlanner {
                             scanner,
                             tasks,
                             StudyTask.Type.EXAM
+                        );
+
+                        saveChanges(
+                            tasks,
+                            dailyHours,
+                            weekStart,
+                            availabilityEntered
                         );
                         break;
 
@@ -53,12 +85,17 @@ public class WeeklyPlanner {
 
                     case "4":
                         setAvailability(
-                            scanner,
-                            dailyHours,
-                            weekStart
+                            scanner, dailyHours, weekStart
                         );
 
                         availabilityEntered = true;
+
+                        saveChanges(
+                            tasks,
+                            dailyHours,
+                            weekStart,
+                            availabilityEntered
+                        );
                         break;
 
                     case "5":
@@ -68,9 +105,7 @@ public class WeeklyPlanner {
                             );
                         } else {
                             generateWeeklyPlan(
-                                tasks,
-                                dailyHours,
-                                weekStart
+                                tasks, dailyHours, weekStart
                             );
                         }
                         break;
@@ -85,9 +120,11 @@ public class WeeklyPlanner {
                         );
                 }
             }
-
-            System.out.println("Goodbye!");
+        } catch (NoSuchElementException exception) {
+            System.out.println("\nInput ended.");
         }
+
+        System.out.println("Goodbye!");
     }
 
     private static void printMenu() {
@@ -106,43 +143,56 @@ public class WeeklyPlanner {
         ArrayList<StudyTask> tasks,
         StudyTask.Type type
     ) {
-        System.out.print("Task name: ");
-        String name = scanner.nextLine().trim();
+        String name = readRequiredText(scanner, "Task name: ");
+        LocalDate deadline = readDeadline(scanner);
+        double estimatedHours = estimateHours(scanner, type);
 
-        if (name.isEmpty()) {
-            System.out.println("The task needs a name.");
-            return;
-        }
+        StudyTask task = new StudyTask(
+            name, type, deadline, estimatedHours
+        );
 
-        System.out.print("Deadline or exam date (YYYY-MM-DD): ");
-        String dateText = scanner.nextLine().trim();
+        tasks.add(task);
+        System.out.println("Added: " + task);
+    }
 
-        try {
-            LocalDate deadline = LocalDate.parse(dateText);
+    private static String readRequiredText(
+        Scanner scanner,
+        String prompt
+    ) {
+        while (true) {
+            System.out.print(prompt);
+            String text = scanner.nextLine().trim();
 
-            if (deadline.isBefore(LocalDate.now())) {
-                System.out.println(
-                    "The date cannot be in the past."
-                );
-                return;
+            if (!text.isEmpty()) {
+                return text;
             }
 
-            double estimatedHours = estimateHours(scanner, type);
+            System.out.println("Please enter a value.");
+        }
+    }
 
-            StudyTask task = new StudyTask(
-                name,
-                type,
-                deadline,
-                estimatedHours
+    private static LocalDate readDeadline(Scanner scanner) {
+        while (true) {
+            String text = readRequiredText(
+                scanner,
+                "Deadline or exam date (YYYY-MM-DD): "
             );
 
-            tasks.add(task);
+            try {
+                LocalDate deadline = LocalDate.parse(text);
 
-            System.out.println("Added: " + task);
-        } catch (DateTimeParseException exception) {
-            System.out.println(
-                "Invalid date. Use YYYY-MM-DD."
-            );
+                if (!deadline.isBefore(LocalDate.now())) {
+                    return deadline;
+                }
+
+                System.out.println(
+                    "Enter today's date or a future date."
+                );
+            } catch (DateTimeParseException exception) {
+                System.out.println(
+                    "Enter a valid date using YYYY-MM-DD."
+                );
+            }
         }
     }
 
@@ -154,15 +204,13 @@ public class WeeklyPlanner {
             int size = readIntInRange(
                 scanner,
                 "Size (1 = small, 2 = medium, 3 = large): ",
-                1,
-                3
+                1, 3
             );
 
             int difficulty = readIntInRange(
                 scanner,
                 "Difficulty (1 = easy, 2 = medium, 3 = hard): ",
-                1,
-                3
+                1, 3
             );
 
             return ASSIGNMENT_BASE_HOURS * size * difficulty;
@@ -171,15 +219,13 @@ public class WeeklyPlanner {
         int topics = readIntInRange(
             scanner,
             "Number of exam topics (1-100): ",
-            1,
-            100
+            1, 100
         );
 
         int confidence = readIntInRange(
             scanner,
             "Confidence (1 = low, 2 = medium, 3 = high): ",
-            1,
-            3
+            1, 3
         );
 
         int confidenceAdjustment = 4 - confidence;
@@ -227,9 +273,7 @@ public class WeeklyPlanner {
         System.out.println("Your tasks:");
 
         for (int i = 0; i < tasks.size(); i++) {
-            System.out.println(
-                (i + 1) + ". " + tasks.get(i)
-            );
+            System.out.println((i + 1) + ". " + tasks.get(i));
         }
     }
 
@@ -239,10 +283,10 @@ public class WeeklyPlanner {
         LocalDate weekStart
     ) {
         for (int day = 0; day < dailyHours.length; day++) {
-            LocalDate date = weekStart.plusDays(day);
-
             System.out.println();
-            System.out.println("Availability for " + date);
+            System.out.println(
+                "Availability for " + weekStart.plusDays(day)
+            );
 
             dailyHours[day] = readDailyHours(scanner);
         }
@@ -250,14 +294,9 @@ public class WeeklyPlanner {
         System.out.println("Weekly availability updated.");
     }
 
-    private static double readDailyHours(
-        Scanner scanner
-    ) {
+    private static double readDailyHours(Scanner scanner) {
         while (true) {
-            System.out.print(
-                "Available study hours (0-24): "
-            );
-
+            System.out.print("Available study hours (0-24): ");
             String text = scanner.nextLine().trim();
 
             try {
@@ -288,6 +327,8 @@ public class WeeklyPlanner {
             return;
         }
 
+        final double tolerance = 0.000001;
+
         ArrayList<StudyTask> orderedTasks =
             new ArrayList<>(tasks);
 
@@ -295,30 +336,129 @@ public class WeeklyPlanner {
             Comparator.comparing(StudyTask::getDeadline)
         );
 
-        System.out.println();
-        System.out.println("Tasks in deadline order:");
+        double[] remainingHours = dailyHours.clone();
+
+        ArrayList<ArrayList<String>> dailySessions =
+            new ArrayList<>();
+
+        for (int day = 0; day < dailyHours.length; day++) {
+            dailySessions.add(new ArrayList<>());
+        }
+
+        ArrayList<String> warnings = new ArrayList<>();
 
         for (StudyTask task : orderedTasks) {
-            System.out.println(task);
+            double hoursLeft = task.getEstimatedHours();
+
+            for (int day = 0; day < remainingHours.length; day++) {
+                LocalDate date = weekStart.plusDays(day);
+
+                if (!date.isBefore(task.getDeadline())) {
+                    break;
+                }
+
+                if (hoursLeft <= tolerance) {
+                    break;
+                }
+
+                double allocated = Math.min(
+                    hoursLeft, remainingHours[day]
+                );
+
+                if (allocated <= tolerance) {
+                    continue;
+                }
+
+                String session = String.format(
+                    "%s: %s - %.2f hours",
+                    task.getType(),
+                    task.getName(),
+                    allocated
+                );
+
+                dailySessions.get(day).add(session);
+
+                remainingHours[day] -= allocated;
+                hoursLeft -= allocated;
+            }
+
+            if (hoursLeft > tolerance) {
+                warnings.add(
+                    String.format(
+                        "%s: %.2f hours could not fit before "
+                            + "the deadline within this planning window.",
+                        task.getName(),
+                        hoursLeft
+                    )
+                );
+            }
         }
 
         System.out.println();
-        System.out.println("Available hours:");
+        System.out.println("WEEKLY STUDY PLAN");
+        System.out.println(
+            weekStart + " through " + weekStart.plusDays(6)
+        );
 
         for (int day = 0; day < dailyHours.length; day++) {
-            System.out.println(
-                weekStart.plusDays(day)
-                    + ": " + dailyHours[day] + " hours"
+            System.out.println();
+            System.out.println(weekStart.plusDays(day));
+
+            ArrayList<String> sessions = dailySessions.get(day);
+
+            if (sessions.isEmpty()) {
+                System.out.println(
+                    "  No study sessions scheduled."
+                );
+            } else {
+                for (String session : sessions) {
+                    System.out.println("  " + session);
+                }
+            }
+
+            double scheduledHours =
+                dailyHours[day] - remainingHours[day];
+
+            System.out.printf(
+                "  Scheduled: %.2f / %.2f available hours%n",
+                scheduledHours,
+                dailyHours[day]
             );
         }
 
         System.out.println();
-        System.out.println(
-            "Scheduling preparation complete."
-        );
-        System.out.println(
-            "The allocation loop still needs implementation."
-        );
 
+        if (warnings.isEmpty()) {
+            System.out.println(
+                "All tasks fit before their deadlines."
+            );
+        } else {
+            System.out.println("UNSCHEDULED WORK");
+
+            for (String warning : warnings) {
+                System.out.println("- " + warning);
+            }
+        }
+    }
+
+    private static void saveChanges(
+        ArrayList<StudyTask> tasks,
+        double[] dailyHours,
+        LocalDate weekStart,
+        boolean availabilityEntered
+    ) {
+        try {
+            PlannerStorage.save(
+                tasks,
+                dailyHours,
+                weekStart,
+                availabilityEntered
+            );
+        } catch (IOException exception) {
+            System.out.println(
+                "Changes remain in memory, but could not be saved: "
+                    + exception.getMessage()
+            );
+        }
     }
 }
