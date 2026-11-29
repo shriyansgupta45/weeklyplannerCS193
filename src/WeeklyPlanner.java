@@ -23,6 +23,8 @@ public class WeeklyPlanner {
 
                 switch (choice) {
                     case "1":
+                        addAssignment(scanner, tasks);
+                        break;
                     case "2":
                     case "3":
                     case "4":
