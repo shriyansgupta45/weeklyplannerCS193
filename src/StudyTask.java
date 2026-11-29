@@ -17,7 +17,25 @@ public class StudyTask {
         LocalDate deadline,
         double estimatedHours
     ) {
-        this.name = name;
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "A task must have a name."
+            );
+        }
+
+        if (type == null || deadline == null) {
+            throw new IllegalArgumentException(
+                "A task must have a type and deadline."
+            );
+        }
+
+        if (!Double.isFinite(estimatedHours) || estimatedHours <= 0) {
+            throw new IllegalArgumentException(
+                "Estimated hours must be a positive finite number."
+            );
+        }
+
+        this.name = name.trim();
         this.type = type;
         this.deadline = deadline;
         this.estimatedHours = estimatedHours;
