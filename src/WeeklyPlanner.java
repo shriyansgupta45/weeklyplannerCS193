@@ -5,6 +5,7 @@ import java.util.ArrayList;
 
 public class WeeklyPlanner {
     public static void main(String[] args) {
+        ArrayList<StudyTask> tasks = new ArrayList<>();
         System.out.println("Welcome to the Weekly Study Planner!");
 
         try (Scanner scanner = new Scanner(System.in)) {
@@ -39,7 +40,43 @@ public class WeeklyPlanner {
             }
         }
     }
+private static void addAssignment(
+    Scanner scanner,
+    ArrayList<StudyTask> tasks
+) {
+    System.out.print("Assignment name: ");
+    String name = scanner.nextLine().trim();
 
+    if (name.isEmpty()) {
+        System.out.println("The assignment needs a name.");
+        return;
+    }
+
+    System.out.print("Due date (YYYY-MM-DD): ");
+    String dateText = scanner.nextLine().trim();
+
+    try {
+        LocalDate deadline = LocalDate.parse(dateText);
+
+        if (deadline.isBefore(LocalDate.now())) {
+            System.out.println("The deadline cannot be in the past.");
+            return;
+        }
+
+        StudyTask assignment = new StudyTask(
+            name,
+            StudyTask.Type.ASSIGNMENT,
+            deadline
+        );
+
+        tasks.add(assignment);
+
+        System.out.println("Added: " + assignment);
+        System.out.println("Tasks stored: " + tasks.size());
+    } catch (DateTimeParseException exception) {
+        System.out.println("Invalid date. Use YYYY-MM-DD.");
+    }
+}
     private static void printMenu() {
         System.out.println();
         System.out.println("1. Add assignment");
