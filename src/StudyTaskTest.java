@@ -2,29 +2,85 @@ import java.time.LocalDate;
 
 public class StudyTaskTest {
     public static void main(String[] args) {
+        LocalDate deadline = LocalDate.of(2030, 12, 5);
+
         StudyTask assignment = new StudyTask(
             "Java Homework",
             StudyTask.Type.ASSIGNMENT,
-            LocalDate.of(2026, 12, 5),
+            deadline,
             2.0
         );
 
-        System.out.println("Assignment check:");
-        System.out.println(assignment.getName());
-        System.out.println(assignment.getType());
-        System.out.println(assignment.getDeadline());
-        System.out.println(assignment.getEstimatedHours());
-        System.out.println(assignment);
+        check(
+            assignment.getName().equals("Java Homework"),
+            "Assignment name"
+        );
+
+        check(
+            assignment.getType() == StudyTask.Type.ASSIGNMENT,
+            "Assignment type"
+        );
+
+        check(
+            assignment.getDeadline().equals(deadline),
+            "Assignment deadline"
+        );
+
+        check(
+            assignment.getEstimatedHours() == 2.0,
+            "Assignment estimated hours"
+        );
 
         StudyTask exam = new StudyTask(
             "Math Exam",
             StudyTask.Type.EXAM,
-            LocalDate.of(2026, 12, 8),
+            deadline,
             3.0
         );
 
-        System.out.println();
-        System.out.println("Exam check:");
-        System.out.println(exam);
+        check(
+            exam.getType() == StudyTask.Type.EXAM,
+            "Exam type"
+        );
+
+        check(
+            exam.getEstimatedHours() == 3.0,
+            "Exam estimated hours"
+        );
+
+        checkInvalidHours(0);
+        checkInvalidHours(-1);
+        checkInvalidHours(Double.NaN);
+        checkInvalidHours(Double.POSITIVE_INFINITY);
+
+        System.out.println("All StudyTask checks passed.");
+    }
+
+    private static void check(
+        boolean condition,
+        String description
+    ) {
+        if (!condition) {
+            throw new AssertionError(
+                "Failed: " + description
+            );
+        }
+    }
+
+    private static void checkInvalidHours(double hours) {
+        boolean rejected = false;
+
+        try {
+            new StudyTask(
+                "Invalid Task",
+                StudyTask.Type.ASSIGNMENT,
+                LocalDate.of(2030, 12, 5),
+                hours
+            );
+        } catch (IllegalArgumentException exception) {
+            rejected = true;
+        }
+
+        check(rejected, "Invalid estimated hours rejected");
     }
 }
