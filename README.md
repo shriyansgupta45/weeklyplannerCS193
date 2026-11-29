@@ -37,4 +37,20 @@ The MVP will use Java's standard library without external dependencies. All assi
 
 ## Project Status
 
-Planning stage. The features above describe the intended implementation.
+Milestone 1: the terminal menu runs, handles invalid selections, and exits. Task entry, availability, estimates, scheduling, and saving/loading are planned and are not implemented yet.
+
+## Run the Program
+
+Install a Java Development Kit (JDK) and run these commands from the repository folder:
+
+```sh
+mkdir -p out
+javac -d out src/WeeklyPlanner.java
+java -cp out WeeklyPlanner
+```
+
+The starter has been checked with JDK 21. Options 1 through 5 currently display a message explaining that the feature is not implemented yet. Enter 0 to exit.
+
+## Build Plan
+
+See [the six implementation milestones](docs/build-plan.md). Each completed milestone will have its own commit and push.
