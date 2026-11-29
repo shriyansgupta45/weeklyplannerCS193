@@ -9,11 +9,18 @@ public class StudyTask {
     private final String name;
     private final Type type;
     private final LocalDate deadline;
+    private final double estimatedHours;
 
-    public StudyTask(String name, Type type, LocalDate deadline) {
+    public StudyTask(
+        String name,
+        Type type,
+        LocalDate deadline,
+        double estimatedHours
+    ) {
         this.name = name;
         this.type = type;
         this.deadline = deadline;
+        this.estimatedHours = estimatedHours;
     }
 
     public String getName() {
@@ -28,8 +35,14 @@ public class StudyTask {
         return deadline;
     }
 
+    public double getEstimatedHours() {
+        return estimatedHours;
+    }
+
     @Override
     public String toString() {
-        return type + ": " + name + " | Deadline: " + deadline;
+        return type + ": " + name
+            + " | Deadline: " + deadline
+            + " | Estimated hours: " + estimatedHours;
     }
 }
